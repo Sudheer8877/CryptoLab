@@ -1,6 +1,10 @@
 # CryptoLab 🔐
 ![CryptoLab Banner](assets/banner.png)
+## 🌐 Live Demo
 
+Try CryptoLab online:
+
+**[Launch CryptoLab](https://cryptolab-by-sudheer.streamlit.app/)**
 **A Python-based Cryptography Toolkit built with Streamlit.**
 
 CryptoLab is an interactive cryptography application that provides tools for hashing, encryption, decryption, and message authentication through a simple web interface.

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# IDE
+.idea/
+
+# Secrets and private keys
+.env
+.streamlit/secrets.toml
+*.pem
+*.key
+
+# OS files
+.DS_Store
+Thumbs.db

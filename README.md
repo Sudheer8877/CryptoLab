@@ -1,4 +1,5 @@
 # CryptoLab 🔐
+![CryptoLab Banner](assets/cryptolab-banner.png)
 
 **A Python-based Cryptography Toolkit built with Streamlit.**
 

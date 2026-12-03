@@ -4,8 +4,6 @@ import base64
 import secrets
 import string
 import streamlit as st
-from modules.aes import generate_key
-from modules.cmac import generate_cmac, verify_cmac
 
 from modules.hashing import hash_text, hash_file
 
@@ -34,6 +32,13 @@ from modules.ecc import (
 from modules.cmac import (
     generate_cmac,
     verify_cmac
+)
+
+from modules.signatures import (
+    SUPPORTED_SIGNATURE_ALGORITHMS,
+    generate_signature_keys,
+    sign_data,
+    verify_signature
 )
 
 
@@ -119,7 +124,8 @@ page = st.sidebar.radio(
         "AES Encryption",
         "RSA",
         "ECC",
-        "CMAC"
+        "CMAC",
+        "Digital Signatures"
     ]
 )
 
@@ -141,7 +147,7 @@ if page == "Dashboard":
 
     col1, col2, col3 = st.columns(3)
 
-    col1.metric("Algorithms", "5")
+    col1.metric("Modules", "6")
     col2.metric("Security Toolkit", "Active")
     col3.metric("Platform", "Python")
 
@@ -157,6 +163,7 @@ if page == "Dashboard":
     with col2:
         st.info("📈 **ECC**\n\nElliptic curve key exchange and encryption.")
         st.info("🛡️ **CMAC**\n\nMessage authentication and verification.")
+        st.info("✍️ **Digital Signatures**\n\nSign and verify messages using RSA-PSS, ECDSA and Ed25519.")
 
     st.divider()
 
@@ -335,8 +342,6 @@ elif page == "AES Encryption":
         "🔓 Decryption"
     ])
 
-    # AES ENCRYPTION
-
     with tab1:
 
         st.subheader("Encrypt Your Message")
@@ -484,8 +489,6 @@ elif page == "AES Encryption":
 
                 except Exception as error:
                     st.error(f"Encryption failed: {error}")
-
-    # AES DECRYPTION
 
     with tab2:
 
@@ -754,8 +757,6 @@ elif page == "RSA":
         "Decryption"
     ])
 
-    # KEY GENERATION
-
     with tab1:
 
         st.subheader("Generate RSA Key Pair")
@@ -814,8 +815,6 @@ elif page == "RSA":
 
             st.warning("Keep your private key confidential.")
 
-    # ENCRYPTION
-
     with tab2:
 
         st.subheader("RSA Encryption")
@@ -872,8 +871,6 @@ elif page == "RSA":
                 file_name="rsa_ciphertext.txt",
                 mime="text/plain"
             )
-
-    # DECRYPTION
 
     with tab3:
 
@@ -946,8 +943,6 @@ elif page == "ECC":
         "🔓 Decryption"
     ])
 
-    # KEY GENERATION
-
     with tab1:
 
         st.subheader("Generate ECC Key Pair")
@@ -1011,8 +1006,6 @@ elif page == "ECC":
                 "Never share your ECC private key. "
                 "The public key can be shared with senders."
             )
-
-    # ENCRYPTION
 
     with tab2:
 
@@ -1103,8 +1096,6 @@ elif page == "ECC":
 
                 except Exception as error:
                     st.error(f"ECC encryption failed: {error}")
-
-    # DECRYPTION
 
     with tab3:
 
@@ -1266,7 +1257,6 @@ elif page == "ECC":
 # CMAC MODULE
 # ==================================================
 
-
 elif page == "CMAC":
 
     st.title("🛡️ AES-CMAC Authentication")
@@ -1293,7 +1283,6 @@ elif page == "CMAC":
 
     st.subheader("Secret Key")
 
-    # Generate key and update both session-state values
     if st.button("Generate CMAC Key", type="primary", key="generate_cmac_key"):
 
         try:
@@ -1397,3 +1386,366 @@ elif page == "CMAC":
 
                 except Exception as error:
                     st.error(f"Verification failed: {error}")
+
+
+# ==================================================
+# DIGITAL SIGNATURES MODULE
+# ==================================================
+
+elif page == "Digital Signatures":
+
+    st.title("✍️ Digital Signatures")
+    st.caption("Authenticity | Integrity | Non-repudiation")
+
+    st.info(
+        "Digital signatures are not encryption. They help verify the "
+        "authenticity and integrity of data using public-key cryptography."
+    )
+
+    st.warning(
+        "Private keys generated here are currently unencrypted PEM files. "
+        "Keep them confidential and never upload them to public repositories."
+    )
+
+    st.divider()
+
+    tab1, tab2, tab3 = st.tabs([
+        "🔑 Key Generation",
+        "✍️ Sign Data",
+        "🛡️ Verify Signature"
+    ])
+
+    # ----------------------------------------------
+    # KEY GENERATION
+    # ----------------------------------------------
+
+    with tab1:
+
+        st.subheader("Generate Digital Signature Key Pair")
+
+        signature_algorithm = st.selectbox(
+            "Select Signature Algorithm",
+            SUPPORTED_SIGNATURE_ALGORITHMS,
+            key="signature_algorithm"
+        )
+
+        rsa_key_size = 2048
+        curve_name = "P-256"
+
+        if signature_algorithm == "RSA-PSS":
+
+            rsa_key_size = st.selectbox(
+                "RSA Key Size",
+                [2048, 3072, 4096],
+                key="signature_rsa_size"
+            )
+
+        elif signature_algorithm == "ECDSA":
+
+            curve_name = st.selectbox(
+                "Elliptic Curve",
+                ["P-256", "P-384", "P-521"],
+                key="signature_curve"
+            )
+
+        else:
+
+            st.success(
+                "Ed25519 uses a fixed key size and requires no additional settings."
+            )
+
+        if st.button(
+            "Generate Signature Keys",
+            type="primary",
+            key="generate_signature_keys"
+        ):
+
+            try:
+
+                with st.spinner("Generating signature keys..."):
+
+                    keys = generate_signature_keys(
+                        algorithm=signature_algorithm,
+                        rsa_key_size=rsa_key_size,
+                        curve_name=curve_name
+                    )
+
+                st.session_state["signature_private_key"] = keys["private_key"]
+                st.session_state["signature_public_key"] = keys["public_key"]
+                st.session_state["signature_generated_algorithm"] = keys["algorithm"]
+
+                st.success("Signature key pair generated successfully!")
+
+            except Exception as error:
+
+                st.error(f"Key generation failed: {error}")
+
+        if "signature_public_key" in st.session_state:
+
+            st.divider()
+
+            st.subheader("Public Key")
+
+            st.code(
+                st.session_state["signature_public_key"],
+                language="text"
+            )
+
+            st.download_button(
+                "Download Public Key",
+                data=st.session_state["signature_public_key"],
+                file_name="cryptolab_signature_public.pem",
+                mime="application/x-pem-file",
+                key="download_signature_public"
+            )
+
+            st.subheader("Private Key")
+
+            st.text_area(
+                "Private Key PEM",
+                value=st.session_state["signature_private_key"],
+                height=220,
+                key="signature_private_display"
+            )
+
+            st.download_button(
+                "Download Private Key",
+                data=st.session_state["signature_private_key"],
+                file_name="cryptolab_signature_private.pem",
+                mime="application/x-pem-file",
+                key="download_signature_private"
+            )
+
+            st.warning(
+                f"Algorithm: {st.session_state['signature_generated_algorithm']}. "
+                "Never share the private key."
+            )
+
+    # ----------------------------------------------
+    # SIGN DATA
+    # ----------------------------------------------
+
+    with tab2:
+
+        st.subheader("Create Digital Signature")
+
+        if "signature_private_key" not in st.session_state:
+
+            st.warning(
+                "Generate a key pair first in the Key Generation tab."
+            )
+
+        else:
+
+            signing_algorithm = st.session_state[
+                "signature_generated_algorithm"
+            ]
+
+            st.caption(f"Signing algorithm: {signing_algorithm}")
+
+            signature_format = st.selectbox(
+                "Signature Output Format",
+                ["Base64", "Hex"],
+                key="signature_output_format"
+            )
+
+            signing_input_type = st.radio(
+                "Choose Data Type",
+                ["Text", "File"],
+                horizontal=True,
+                key="signing_input_type"
+            )
+
+            signing_data = None
+
+            if signing_input_type == "Text":
+
+                signing_text = st.text_area(
+                    "Enter Message to Sign",
+                    height=150,
+                    placeholder="Enter your message...",
+                    key="signature_sign_text"
+                )
+
+                if signing_text:
+                    signing_data = signing_text.encode("utf-8")
+
+            else:
+
+                signing_file = st.file_uploader(
+                    "Upload File to Sign",
+                    key="signature_sign_file"
+                )
+
+                if signing_file is not None:
+
+                    signing_data = signing_file.getvalue()
+
+                    st.write("File:", signing_file.name)
+                    st.write("Size:", f"{len(signing_data):,} bytes")
+
+            if st.button(
+                "Generate Digital Signature",
+                type="primary",
+                key="sign_data_button"
+            ):
+
+                if signing_data is None or len(signing_data) == 0:
+
+                    st.warning("Please provide non-empty data to sign.")
+
+                else:
+
+                    try:
+
+                        signature = sign_data(
+                            signing_data,
+                            st.session_state["signature_private_key"],
+                            algorithm=signing_algorithm,
+                            signature_format=signature_format
+                        )
+
+                        st.session_state["generated_signature"] = signature
+                        st.session_state["generated_signature_format"] = signature_format
+
+                        st.success("Digital signature generated successfully!")
+
+                    except Exception as error:
+
+                        st.error(f"Signing failed: {error}")
+
+            if "generated_signature" in st.session_state:
+
+                st.divider()
+
+                st.subheader("Generated Signature")
+
+                st.code(
+                    st.session_state["generated_signature"],
+                    language="text"
+                )
+
+                st.download_button(
+                    "Download Digital Signature",
+                    data=st.session_state["generated_signature"],
+                    file_name="cryptolab_signature.sig",
+                    mime="text/plain",
+                    key="download_generated_signature"
+                )
+
+    # ----------------------------------------------
+    # VERIFY SIGNATURE
+    # ----------------------------------------------
+
+    with tab3:
+
+        st.subheader("Verify Digital Signature")
+
+        verification_algorithm = st.selectbox(
+            "Signature Algorithm",
+            SUPPORTED_SIGNATURE_ALGORITHMS,
+            key="verification_algorithm"
+        )
+
+        verification_format = st.selectbox(
+            "Signature Format",
+            ["Base64", "Hex"],
+            key="verification_signature_format"
+        )
+
+        verification_input_type = st.radio(
+            "Choose Data Type",
+            ["Text", "File"],
+            horizontal=True,
+            key="verification_input_type"
+        )
+
+        verification_data = None
+
+        if verification_input_type == "Text":
+
+            verification_text = st.text_area(
+                "Enter Original Message",
+                height=130,
+                key="verification_text"
+            )
+
+            if verification_text:
+                verification_data = verification_text.encode("utf-8")
+
+        else:
+
+            verification_file = st.file_uploader(
+                "Upload Original File",
+                key="verification_file"
+            )
+
+            if verification_file is not None:
+
+                verification_data = verification_file.getvalue()
+
+                st.write("File:", verification_file.name)
+                st.write("Size:", f"{len(verification_data):,} bytes")
+
+        verification_signature = st.text_area(
+            f"Enter Digital Signature ({verification_format})",
+            height=120,
+            key="verification_signature"
+        )
+
+        verification_public_key = st.text_area(
+            "Enter Signer's Public Key (PEM)",
+            value=st.session_state.get("signature_public_key", ""),
+            height=200,
+            key="verification_public_key"
+        )
+
+        if st.button(
+            "Verify Digital Signature",
+            type="primary",
+            key="verify_signature_button"
+        ):
+
+            if verification_data is None or len(verification_data) == 0:
+
+                st.warning("Please provide the original data.")
+
+            elif not verification_signature.strip():
+
+                st.warning("Please provide the digital signature.")
+
+            elif not verification_public_key.strip():
+
+                st.warning("Please provide the signer's public key.")
+
+            else:
+
+                try:
+
+                    is_valid = verify_signature(
+                        verification_data,
+                        verification_signature.strip(),
+                        verification_public_key,
+                        algorithm=verification_algorithm,
+                        signature_format=verification_format
+                    )
+
+                    if is_valid:
+
+                        st.success(
+                            "Signature VALID! The data matches the signature."
+                        )
+
+                    else:
+
+                        st.error(
+                            "Signature INVALID! The data may have been modified "
+                            "or the signature does not match the public key."
+                        )
+
+                except Exception:
+
+                    st.error(
+                        "Verification failed. Check the algorithm, "
+                        "signature format and public key."
+                    )

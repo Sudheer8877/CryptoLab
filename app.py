@@ -295,6 +295,12 @@ elif page == "AES Encryption":
         key="aes_key_size"
     )
 
+    data_format = st.selectbox(
+        "Ciphertext & Parameters Format",
+        ["Base64", "Hex"],
+        key="aes_data_format"
+    )
+
     if aes_mode == "AES-GCM":
 
         st.success(
@@ -385,7 +391,8 @@ elif page == "AES Encryption":
                             plaintext,
                             key,
                             aad,
-                            key_format
+                            key_format,
+                            data_format=data_format
                         )
 
                     elif aes_mode == "AES-CBC":
@@ -394,7 +401,8 @@ elif page == "AES Encryption":
                             plaintext,
                             key,
                             aad,
-                            key_format
+                            key_format,
+                            data_format=data_format
                         )
 
                     else:
@@ -405,30 +413,31 @@ elif page == "AES Encryption":
                             plaintext,
                             key,
                             classic_mode,
-                            key_format
+                            key_format,
+                            data_format=data_format
                         )
 
                     st.success("Encryption successful!")
 
                     st.subheader("Encryption Output")
 
-                    st.write("Ciphertext (Base64)")
+                    st.write(f"Ciphertext ({data_format})")
                     st.code(result["ciphertext"])
 
                     if aes_mode == "AES-GCM":
 
-                        st.write("Nonce")
+                        st.write(f"Nonce ({data_format})")
                         st.code(result["nonce"])
 
                     elif aes_mode == "AES-CBC":
 
-                        st.write("Salt")
+                        st.write(f"Salt ({data_format})")
                         st.code(result["salt"])
 
-                        st.write("Initialization Vector")
+                        st.write(f"Initialization Vector ({data_format})")
                         st.code(result["iv"])
 
-                        st.write("HMAC-SHA256 Authentication Tag")
+                        st.write(f"HMAC-SHA256 Authentication Tag ({data_format})")
                         st.code(result["tag"])
 
                     elif aes_mode == "AES-ECB":
@@ -437,7 +446,7 @@ elif page == "AES Encryption":
 
                     else:
 
-                        st.write("Initialization Vector / Counter")
+                        st.write(f"Initialization Vector / Counter ({data_format})")
                         st.code(result["iv"])
 
                     if aes_mode in ["AES-GCM", "AES-CBC"]:
@@ -456,6 +465,7 @@ elif page == "AES Encryption":
                     export_data = {
                         "algorithm": aes_mode,
                         "key_format": key_format,
+                        "data_format": data_format,
                         "aad": aad,
                         **result
                     }
@@ -520,6 +530,11 @@ elif page == "AES Encryption":
                 if active_format not in ["Base64", "Hex", "UTF-8"]:
                     raise ValueError("Unsupported key format")
 
+                active_data_format = imported_data.get("data_format", "Base64")
+
+                if active_data_format not in ["Base64", "Hex"]:
+                    raise ValueError("Unsupported ciphertext format")
+
                 if not isinstance(imported_data.get("aad", ""), str):
                     raise ValueError("Invalid AAD")
 
@@ -548,7 +563,8 @@ elif page == "AES Encryption":
 
                 st.info(
                     f"Detected Mode: {active_mode} | "
-                    f"Key Format: {active_format}"
+                    f"Key Format: {active_format} | "
+                    f"Ciphertext Format: {active_data_format}"
                 )
 
             except Exception:
@@ -562,6 +578,7 @@ elif page == "AES Encryption":
 
             active_mode = imported_data["algorithm"]
             active_format = imported_data["key_format"]
+            active_data_format = imported_data.get("data_format", "Base64")
 
             ciphertext = imported_data["ciphertext"]
             aad_value = imported_data.get("aad", "")
@@ -579,8 +596,14 @@ elif page == "AES Encryption":
             active_mode = aes_mode
             active_format = key_format
 
+            active_data_format = st.selectbox(
+                "Ciphertext & Parameters Input Format",
+                ["Base64", "Hex"],
+                key="aes_manual_data_format"
+            )
+
             ciphertext = st.text_area(
-                "Enter Ciphertext (Base64)",
+                f"Enter Ciphertext ({active_data_format})",
                 height=100,
                 key="manual_aes_ciphertext"
             )
@@ -603,31 +626,31 @@ elif page == "AES Encryption":
             if active_mode == "AES-GCM":
 
                 nonce = st.text_input(
-                    "Enter Nonce (Base64)",
+                    f"Enter Nonce ({active_data_format})",
                     key="manual_aes_nonce"
                 )
 
             elif active_mode == "AES-CBC":
 
                 salt = st.text_input(
-                    "Enter Salt (Base64)",
+                    f"Enter Salt ({active_data_format})",
                     key="manual_aes_salt"
                 )
 
                 iv = st.text_input(
-                    "Enter Initialization Vector (Base64)",
+                    f"Enter Initialization Vector ({active_data_format})",
                     key="manual_aes_iv"
                 )
 
                 tag = st.text_input(
-                    "Enter HMAC Authentication Tag (Base64)",
+                    f"Enter HMAC Authentication Tag ({active_data_format})",
                     key="manual_aes_tag"
                 )
 
             elif active_mode != "AES-ECB":
 
                 iv = st.text_input(
-                    "Enter IV / Counter (Base64)",
+                    f"Enter IV / Counter ({active_data_format})",
                     key="manual_aes_classic_iv"
                 )
 
@@ -659,7 +682,8 @@ elif page == "AES Encryption":
                                 nonce,
                                 decrypt_key,
                                 aad_value,
-                                active_format
+                                active_format,
+                                data_format=active_data_format
                             )
 
                             st.success("GCM authentication successful!")
@@ -676,7 +700,8 @@ elif page == "AES Encryption":
                                 tag,
                                 decrypt_key,
                                 aad_value,
-                                active_format
+                                active_format,
+                                data_format=active_data_format
                             )
 
                             st.success("CBC authentication successful!")
@@ -690,7 +715,8 @@ elif page == "AES Encryption":
                                 decrypt_key,
                                 classic_mode,
                                 iv,
-                                active_format
+                                active_format,
+                                data_format=active_data_format
                             )
 
                             st.warning(
@@ -1371,4 +1397,3 @@ elif page == "CMAC":
 
                 except Exception as error:
                     st.error(f"Verification failed: {error}")
-

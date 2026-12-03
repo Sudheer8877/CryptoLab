@@ -16,6 +16,43 @@ SUPPORTED_KEY_SIZES = (128, 192, 256)
 SUPPORTED_KEY_FORMATS = ("Base64", "Hex", "UTF-8")
 
 
+SUPPORTED_DATA_FORMATS = ("Base64", "Hex")
+
+
+def _encode_data(data, data_format="Base64"):
+    data_format = data_format.strip().upper()
+
+    if data_format == "BASE64":
+        return base64.b64encode(data).decode("utf-8")
+
+    elif data_format == "HEX":
+        return data.hex()
+
+    raise ValueError("Choose Base64 or Hex data format")
+
+
+
+def _decode_data(data, data_format="Base64"):
+    if not isinstance(data, str):
+        raise ValueError("Encoded data must be a string")
+
+    data_format = data_format.strip().upper()
+
+    try:
+        if data_format == "BASE64":
+            return base64.b64decode(data, validate=True)
+
+        elif data_format == "HEX":
+            return bytes.fromhex(data)
+
+        else:
+            raise ValueError("Choose Base64 or Hex data format")
+
+    except (binascii.Error, ValueError) as error:
+        raise ValueError("Invalid data format or encoding") from error
+
+
+
 def _validate_key_size(key_size):
     if key_size not in SUPPORTED_KEY_SIZES:
         raise ValueError("AES key size must be 128, 192 or 256 bits")
@@ -77,8 +114,13 @@ def generate_key(key_size=256, key_format="Base64"):
         raise ValueError("Choose Base64, Hex or UTF-8 key format")
 
 
-def encrypt_data(plaintext, key_b64, aad="", key_format="Base64"):
-
+def encrypt_data(
+    plaintext,
+    key_b64,
+    aad="",
+    key_format="Base64",
+    data_format="Base64"
+):
     if not isinstance(plaintext, str):
         raise TypeError("Plaintext must be a string")
 
@@ -97,8 +139,8 @@ def encrypt_data(plaintext, key_b64, aad="", key_format="Base64"):
     )
 
     return {
-        "nonce": base64.b64encode(nonce).decode("utf-8"),
-        "ciphertext": base64.b64encode(ciphertext).decode("utf-8")
+        "nonce": _encode_data(nonce, data_format),
+        "ciphertext": _encode_data(ciphertext, data_format)
     }
 
 
@@ -107,19 +149,16 @@ def decrypt_data(
     nonce_b64,
     key_b64,
     aad="",
-    key_format="Base64"
+    key_format="Base64",
+    data_format="Base64"
 ):
-
     if not isinstance(aad, str):
         raise TypeError("AAD must be a string")
 
     key = _decode_key(key_b64, key_format)
 
-    try:
-        ciphertext = base64.b64decode(ciphertext_b64, validate=True)
-        nonce = base64.b64decode(nonce_b64, validate=True)
-    except (binascii.Error, ValueError) as error:
-        raise ValueError("Invalid ciphertext or nonce encoding") from error
+    ciphertext = _decode_data(ciphertext_b64, data_format)
+    nonce = _decode_data(nonce_b64, data_format)
 
     if len(nonce) != 12:
         raise ValueError("AES-GCM nonce must be 12 bytes")
@@ -133,6 +172,7 @@ def decrypt_data(
     )
 
     return plaintext.decode("utf-8")
+
 
 
 def _derive_cbc_keys(master_key, salt):
@@ -167,7 +207,13 @@ def _calculate_cbc_mac(authentication_key, salt, iv, ciphertext, aad):
     return mac.finalize()
 
 
-def encrypt_cbc(plaintext, key, aad="", key_format="Base64"):
+def encrypt_cbc(
+    plaintext,
+    key,
+    aad="",
+    key_format="Base64",
+    data_format="Base64"
+):
     if not isinstance(plaintext, str):
         raise TypeError("Plaintext must be a string")
 
@@ -209,10 +255,10 @@ def encrypt_cbc(plaintext, key, aad="", key_format="Base64"):
     )
 
     return {
-        "salt": base64.b64encode(salt).decode("utf-8"),
-        "iv": base64.b64encode(iv).decode("utf-8"),
-        "ciphertext": base64.b64encode(ciphertext).decode("utf-8"),
-        "tag": base64.b64encode(tag).decode("utf-8")
+        "salt": _encode_data(salt, data_format),
+        "iv": _encode_data(iv, data_format),
+        "ciphertext": _encode_data(ciphertext, data_format),
+        "tag": _encode_data(tag, data_format)
     }
 
 
@@ -223,20 +269,18 @@ def decrypt_cbc(
     tag_b64,
     key,
     aad="",
-    key_format="Base64"
+    key_format="Base64",
+    data_format="Base64"
 ):
     if not isinstance(aad, str):
         raise TypeError("AAD must be a string")
 
     master_key = _decode_key(key, key_format)
 
-    try:
-        ciphertext = base64.b64decode(ciphertext_b64, validate=True)
-        salt = base64.b64decode(salt_b64, validate=True)
-        iv = base64.b64decode(iv_b64, validate=True)
-        supplied_tag = base64.b64decode(tag_b64, validate=True)
-    except (binascii.Error, ValueError) as error:
-        raise ValueError("Invalid CBC encryption parameter encoding") from error
+    ciphertext = _decode_data(ciphertext_b64, data_format)
+    salt = _decode_data(salt_b64, data_format)
+    iv = _decode_data(iv_b64, data_format)
+    supplied_tag = _decode_data(tag_b64, data_format)
 
     if len(salt) != 16:
         raise ValueError("CBC salt must be 16 bytes")
@@ -297,7 +341,14 @@ def decrypt_cbc(
 SUPPORTED_CLASSIC_MODES = ("ECB", "CTR", "CFB", "OFB")
 
 
-def encrypt_classic_mode(plaintext, key, mode="CTR", key_format="Base64"):
+
+def encrypt_classic_mode(
+    plaintext,
+    key,
+    mode="CTR",
+    key_format="Base64",
+    data_format="Base64"
+):
     """
     Educational AES encryption for ECB, CTR, CFB and OFB.
 
@@ -317,14 +368,11 @@ def encrypt_classic_mode(plaintext, key, mode="CTR", key_format="Base64"):
 
     raw_key = _decode_key(key, key_format)
 
-    # ECB does not use an IV.
-    # Other modes require a fresh random 16-byte IV/counter.
     iv = None if mode == "ECB" else secrets.token_bytes(16)
 
     if mode == "ECB":
         cipher_mode = modes.ECB()
 
-        # ECB requires block-aligned plaintext.
         padder = padding.PKCS7(128).padder()
         data = (
             padder.update(plaintext.encode("utf-8"))
@@ -339,7 +387,7 @@ def encrypt_classic_mode(plaintext, key, mode="CTR", key_format="Base64"):
         cipher_mode = decrepit_modes.CFB(iv)
         data = plaintext.encode("utf-8")
 
-    else:  # OFB
+    else:
         cipher_mode = decrepit_modes.OFB(iv)
         data = plaintext.encode("utf-8")
 
@@ -357,12 +405,10 @@ def encrypt_classic_mode(plaintext, key, mode="CTR", key_format="Base64"):
 
     return {
         "mode": mode,
-        "iv": (
-            base64.b64encode(iv).decode("utf-8")
-            if iv is not None else None
-        ),
-        "ciphertext": base64.b64encode(ciphertext).decode("utf-8")
+        "iv": _encode_data(iv, data_format) if iv is not None else None,
+        "ciphertext": _encode_data(ciphertext, data_format)
     }
+
 
 
 def decrypt_classic_mode(
@@ -370,7 +416,8 @@ def decrypt_classic_mode(
     key,
     mode="CTR",
     iv_b64=None,
-    key_format="Base64"
+    key_format="Base64",
+    data_format="Base64"
 ):
     """
     Educational AES decryption for ECB, CTR, CFB and OFB.
@@ -385,13 +432,7 @@ def decrypt_classic_mode(
 
     raw_key = _decode_key(key, key_format)
 
-    try:
-        ciphertext = base64.b64decode(
-            ciphertext_b64,
-            validate=True
-        )
-    except (binascii.Error, ValueError) as error:
-        raise ValueError("Invalid ciphertext encoding") from error
+    ciphertext = _decode_data(ciphertext_b64, data_format)
 
     if mode == "ECB":
 
@@ -408,10 +449,7 @@ def decrypt_classic_mode(
         if not iv_b64:
             raise ValueError("This AES mode requires an IV")
 
-        try:
-            iv = base64.b64decode(iv_b64, validate=True)
-        except (binascii.Error, ValueError) as error:
-            raise ValueError("Invalid IV encoding") from error
+        iv = _decode_data(iv_b64, data_format)
 
         if len(iv) != 16:
             raise ValueError("AES IV/counter must be 16 bytes")
@@ -422,7 +460,7 @@ def decrypt_classic_mode(
         elif mode == "CFB":
             cipher_mode = decrepit_modes.CFB(iv)
 
-        else:  # OFB
+        else:
             cipher_mode = decrepit_modes.OFB(iv)
 
     cipher = Cipher(

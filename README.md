@@ -1,106 +1,156 @@
-# CryptoLab 🔐
+# 🔐 CryptoLab
+
 ![CryptoLab Banner](assets/banner.png)
-## 🌐 Live Demo
 
-Try CryptoLab online:
-
-**[Launch CryptoLab](https://cryptolab-by-sudheer.streamlit.app/)**
 **A Python-based Cryptography Toolkit built with Streamlit.**
 
-CryptoLab is an interactive cryptography application that provides tools for hashing, encryption, decryption, and message authentication through a simple web interface.
+Explore cryptographic algorithms through an interactive web application
+featuring hashing, encryption, decryption, key exchange, message
+authentication, and digital signatures.
+
+🌐 **Live Demo:** [Launch
+CryptoLab](https://cryptolab-by-sudheer.streamlit.app/)
+
+------------------------------------------------------------------------
 
 ## 🚀 Features
 
 ### 1. Hashing
-- SHA-256
-- SHA-384
-- SHA-512
-- Text and file hashing
+
+-   SHA-256
+-   SHA-384
+-   SHA-512
+-   Text and file hashing
 
 ### 2. AES Encryption
-- AES-128, AES-192 and AES-256
-- AES-GCM authenticated encryption
-- AES-CBC with HMAC authentication
-- Educational modes: ECB, CTR, CFB and OFB
-- Base64, Hex and UTF-8 key formats
+
+-   AES-128, AES-192, and AES-256
+-   AES-GCM authenticated encryption
+-   AES-CBC with HMAC authentication
+-   Educational modes: ECB, CTR, CFB, and OFB
+-   Base64, Hexadecimal, and UTF-8 key formats
 
 ### 3. RSA Encryption
-- RSA key generation (2048, 3072 and 4096 bits)
-- RSA-OAEP encryption and decryption
-- SHA-256 padding
+
+-   RSA key generation (2048, 3072, and 4096 bits)
+-   RSA-OAEP encryption and decryption
+-   SHA-256 padding
 
 ### 4. ECC Encryption
-- Elliptic Curve Cryptography
-- P-256, P-384 and P-521
-- ECDH key exchange
-- AES-256-GCM encryption
+
+-   Elliptic Curve Cryptography
+-   P-256, P-384, and P-521 curves
+-   ECDH key exchange
+-   HKDF key derivation
+-   AES-256-GCM encryption
 
 ### 5. AES-CMAC
-- Message Authentication Code generation
-- Authentication tag verification
-- AES-128, AES-192 and AES-256 support
+
+-   Message Authentication Code generation
+-   Authentication tag verification
+-   AES-128, AES-192, and AES-256 support
+
+### 6. Digital Signatures
+
+-   RSA-PSS with SHA-256
+-   ECDSA with SHA-256
+-   Ed25519 digital signatures
+-   Public and private key generation
+-   Digital signature creation and verification
+-   Base64 and Hexadecimal signature formats
+
+------------------------------------------------------------------------
 
 ## 🛠️ Technology Stack
 
-- Python
-- Streamlit
-- Cryptography
-- Pytest
-- Git & GitHub
+-   Python
+-   Streamlit
+-   Cryptography
+-   Pytest
+-   Git and GitHub
+
+------------------------------------------------------------------------
 
 ## 💻 Installation
 
-Clone the repository:
+### 1. Clone the repository
 
-```bash
+``` bash
 git clone https://github.com/Sudheer8877/CryptoLab.git
 ```
 
-Navigate to the project directory:
+### 2. Navigate to the project directory
 
-```bash
-cd CryptoSuite
+``` bash
+cd CryptoLab
 ```
 
-Create a virtual environment:
+### 3. Create a virtual environment
 
-```bash
+``` bash
 python -m venv .venv
 ```
 
-Activate the virtual environment (Windows):
+### 4. Activate the virtual environment
 
-```powershell
-.venv\Scripts\activate
+**Windows PowerShell:**
+
+``` powershell
+.venv\Scripts\Activate.ps1
 ```
 
-Install dependencies:
+### 5. Install dependencies
 
-```bash
-pip install -r requirements.txt
+``` bash
+python -m pip install -r requirements.txt
 ```
+
+------------------------------------------------------------------------
 
 ## ▶️ Run the Application
 
-```bash
+``` bash
 python -m streamlit run app.py
 ```
 
 The application will open in your browser.
 
-## 🧪 Run Tests
+------------------------------------------------------------------------
 
-```bash
+## 🧪 Automated Testing
+
+Run the complete test suite:
+
+``` bash
 python -m pytest -v
 ```
 
+**Latest test results:** - 389 tests passed - 0 failed
+
+------------------------------------------------------------------------
+
 ## 🔒 Security Notes
 
-- AES-GCM is recommended for authenticated encryption.
-- AES-CBC is implemented with HMAC authentication.
-- ECB, CTR, CFB and OFB are included for educational purposes and do not provide authentication.
-- Keep private keys and secret encryption keys secure.
-- Never commit sensitive credentials or private keys to GitHub.
+-   AES-GCM is recommended for authenticated encryption.
+-   AES-CBC is implemented with HMAC authentication.
+-   ECB, CTR, CFB, and OFB do not independently provide authentication.
+-   Digital signatures help verify message authenticity and integrity.
+-   Protect private keys and secret encryption keys.
+-   Never commit sensitive credentials or private keys to GitHub.
+
+**Disclaimer:** CryptoLab is an educational cryptography toolkit and is
+not a substitute for professionally audited security software.
+
+------------------------------------------------------------------------
+
+## 📌 Project Releases
+
+-   [v1.0.0 -- Initial
+    Release](https://github.com/Sudheer8877/CryptoLab/releases)
+-   [v1.1.0 -- Digital
+    Signatures](https://github.com/Sudheer8877/CryptoLab/releases)
+
+------------------------------------------------------------------------
 
 ## 👨‍💻 Author
 
@@ -108,6 +158,8 @@ python -m pytest -v
 
 GitHub: [@Sudheer8877](https://github.com/Sudheer8877)
 
----
+------------------------------------------------------------------------
 
-*CryptoLab – Explore Cryptography Through Code.*
+⭐ If you find CryptoLab useful, consider starring the repository!
+
+**CryptoLab -- Explore Cryptography Through Code.**

@@ -11,6 +11,16 @@ authentication, and digital signatures.
 🌐 **Live Demo:** [Launch
 CryptoLab](https://cryptolab-by-sudheer.streamlit.app/)
 
+---
+
+## 🏗️ Project Architecture
+
+The following diagram illustrates CryptoLab's application structure and cryptographic workflow.
+
+![CryptoLab Architecture](assets/architecture.png)
+
+---
+
 ------------------------------------------------------------------------
 
 ## 🚀 Features
